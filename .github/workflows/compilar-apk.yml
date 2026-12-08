@@ -56,7 +56,11 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
+      - name: Aceptar las licencias del SDK de Android (ya viene instalado en el ejecutor)
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME" || true
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || echo "::warning::sdkmanager --licenses no terminó bien; sigo con las licencias que ya trae el ejecutor"
 
       - name: Preparar la app (web + proyecto Android)
         working-directory: fuente/gestion/app-android
