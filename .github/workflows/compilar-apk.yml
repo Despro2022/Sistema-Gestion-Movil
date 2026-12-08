@@ -96,7 +96,21 @@ jobs:
           IFS=. read -r MA MI PA <<< "$VERSION"
           CODE=$(( MA * 10000 + MI * 100 + PA ))
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon -PversionName="$VERSION" -PversionCode="$CODE"
+          # Maven Central limita las descargas (error 429) desde los servidores compartidos de GitHub:
+          # usamos primero el espejo oficial de Google y reintentamos si hace falta.
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/espejo-maven.gradle" <<'GRADLE'
+          allprojects {
+            buildscript { repositories { maven { url = uri('https://maven-central.storage-download.googleapis.com/maven2/') } } }
+            repositories { maven { url = uri('https://maven-central.storage-download.googleapis.com/maven2/') } }
+          }
+          GRADLE
+          for intento in 1 2 3; do
+            ./gradlew assembleRelease --no-daemon -PversionName="$VERSION" -PversionCode="$CODE" && break
+            [ "$intento" = 3 ] && exit 1
+            echo "::warning::Gradle falló (intento $intento de 3); espero y reintento"
+            sleep 45
+          done
 
       - name: Comprobar la firma
         run: |
